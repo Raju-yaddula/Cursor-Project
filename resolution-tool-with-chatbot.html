@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L1 Team - Resolution Summary Tool (with CO# & Date Filter)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #8FBC8F 0%, #556B2F 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #FF9933 0%, #138808 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 33.33%;
+            background: #FF9933;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 33.33%;
+            background: #138808;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 10;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .header h1::before {
+            content: '⚙️';
+            position: absolute;
+            right: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.6em;
+            color: #000080;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.5);
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: translateY(-50%) rotate(0deg); }
+            to { transform: translateY(-50%) rotate(360deg); }
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 10;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .search-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #FF9933;
+        }
+
+        .search-btn {
+            padding: 15px 30px;
+            background: #FF9933;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .search-btn:hover {
+            background: #E6851A;
+        }
+
+        .filter-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .filter-select, .date-input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .date-range-section {
+            background: linear-gradient(to right, #FFE5CC 0%, #FFFFFF 50%, #E5F5E5 100%);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #FF9933;
+            border-bottom: 2px solid #138808;
+        }
+
+        .date-range-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #000080;
+            font-size: 16px;
+        }
+
+        .date-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .date-preset-btn {
+            padding: 8px 15px;
+            background: #138808;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        .date-preset-btn:hover {
+            background: #0F6B06;
+        }
+
+        .date-preset-btn.active {
+            background: #000080;
+            border: 2px solid #FF9933;
+        }
+
+        .clear-date-btn {
+            padding: 8px 15px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .clear-date-btn:hover {
+            background: #ff5252;
+        }
+
+        .results-section {
+            padding: 30px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .results-count {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .add-resolution-btn {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .add-resolution-btn:hover {
+            background: #0056b3;
+        }
+
+        .resolution-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .resolution-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+
+        .resolution-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .resolution-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .resolution-meta {
+            font-size: 0.9em;
+            color: #666;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .co-number {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+
+        .priority-badge {
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .priority-high { background: #ffebee; color: #c62828; }
+        .priority-medium { background: #fff3e0; color: #ef6c00; }
+        .priority-low { background: #e8f5e8; color: #2e7d32; }
+
+        .resolution-description {
+            margin: 15px 0;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .resolution-steps {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .resolution-steps h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .resolution-steps ol {
+            margin-left: 20px;
+        }
+
+        .resolution-steps li {
+            margin-bottom: 5px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        .save-btn {
+            background: #28a745;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .save-btn:hover {
+            background: #218838;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-top: 4px solid #FF9933;
+            border-bottom: 4px solid #138808;
+            position: relative;
+        }
+
+        .stat-card:nth-child(1) {
+            border-top: 4px solid #FF9933;
+            background: linear-gradient(to bottom, #FFF5E6 0%, #FFFFFF 100%);
+        }
+
+        .stat-card:nth-child(2) {
+            border-top: 4px solid #000080;
+            background: linear-gradient(to bottom, #F0F8FF 0%, #FFFFFF 100%);
+        }
+
+        .stat-card:nth-child(3) {
+            border-top: 4px solid #138808;
+            background: linear-gradient(to bottom, #F0FFF0 0%, #FFFFFF 100%);
+        }
+
+        .stat-card:nth-child(4) {
+            border-top: 4px solid #FF9933;
+            background: linear-gradient(to bottom, #FFF5E6 0%, #FFFFFF 100%);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #138808;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .date-range-info {
+            background: linear-gradient(to right, #FFE5CC, #E5F5E5);
+            border: 1px solid #FF9933;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #000080;
+            font-weight: bold;
+        }
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            background: #fff;
+            border-bottom: 1px solid #e9ecef;
+            padding: 10px 20px;
+        }
+        .tab-button {
+            padding: 10px 16px;
+            border: 1px solid #e9ecef;
+            border-bottom: none;
+            background: #f8f9fa;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #333;
+        }
+        .tab-button.active {
+            background: #ffffff;
+            color: #000080;
+            border-color: #FF9933;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Impacted Systems */
+        .systems-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .systems-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .systems-table th, .systems-table td {
+            border: 1px solid #e9ecef;
+            padding: 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        .systems-table th {
+            background: #f4f6f8;
+        }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .sev-critical { background: #ffebee; color: #c62828; }
+        .sev-high { background: #ffe0b2; color: #e65100; }
+        .sev-medium { background: #fff9c4; color: #f57f17; }
+        .sev-low { background: #e8f5e9; color: #2e7d32; }
+        .status-open { background: #ffebee; color: #b71c1c; }
+        .status-monitoring { background: #e3f2fd; color: #0d47a1; }
+        .status-resolved { background: #e8f5e9; color: #1b5e20; }
+
+        /* Chatbot */
+        .chatbot-toggle {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 1100;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #000080;
+            color: #fff;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        .chatbot-widget {
+            position: fixed;
+            right: 20px;
+            bottom: 90px;
+            width: 340px;
+            max-height: 60vh;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1100;
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #FF9933 0%, #138808 100%);
+            color: #fff;
+            padding: 12px 14px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-messages {
+            padding: 12px;
+            overflow-y: auto;
+            max-height: 42vh;
+            background: #f8f9fa;
+        }
+        .chat-input-area {
+            display: flex;
+            gap: 6px;
+            padding: 10px;
+            border-top: 1px solid #e9ecef;
+            background: #fff;
+        }
+        .chat-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .chat-send {
+            padding: 10px 14px;
+            background: #000080;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .msg {
+            padding: 8px 10px;
+            margin: 6px 0;
+            border-radius: 10px;
+            line-height: 1.4;
+            font-size: 14px;
+        }
+        .msg.user { background: #e3f2fd; color: #0d47a1; }
+        .msg.bot { background: #fff; border: 1px solid #e9ecef; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 L1 Resolution Summary Tool</h1>
+            <p>Issue resolutions with Change Order tracking and date filtering for L1 teams</p>
+        </div>
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" data-tab="resolutions">Resolutions</button>
+            <button class="tab-button" data-tab="impacted-systems">Impacted Systems</button>
+        </div>
+
+        <section id="tab-resolutions" class="tab-content active" style="display:block;">
+        <div class="search-section">
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-number" id="total-resolutions">0</div>
+                    <div class="stat-label">Total Resolutions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="high-priority">0</div>
+                    <div class="stat-label">High Priority</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="recent-added">0</div>
+                    <div class="stat-label">Added This Week</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="filtered-count">0</div>
+                    <div class="stat-label">Filtered Results</div>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="Search by issue title, CO#, description, root cause, or keywords...">
+                <button class="search-btn" onclick="searchResolutions()">🔍 Search</button>
+            </div>
+
+            <div class="filter-options">
+                <label>Filter by Priority:</label>
+                <select class="filter-select" id="priorityFilter" onchange="searchResolutions()">
+                    <option value="">All Priorities</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+
+                <label>Filter by Category:</label>
+                <select class="filter-select" id="categoryFilter" onchange="searchResolutions()">
+                    <option value="">All Categories</option>
+                    <option value="network">Network</option>
+                    <option value="software">Software</option>
+                    <option value="hardware">Hardware</option>
+                    <option value="security">Security</option>
+                    <option value="database">Database</option>
+                    <option value="other">Other</option>
+                </select>
+
+                <label>Filter by Root Cause:</label>
+                <select class="filter-select" id="rootCauseFilter" onchange="searchResolutions()">
+                    <option value="">All Root Causes</option>
+                    <option value="configuration-error">Configuration Error</option>
+                    <option value="hardware-failure">Hardware Failure</option>
+                    <option value="network-issue">Network Issue</option>
+                    <option value="user-error">User Error</option>
+                    <option value="software-bug">Software Bug</option>
+                    <option value="resource-exhaustion">Resource Exhaustion</option>
+                    <option value="security-permissions">Security/Permissions</option>
+                    <option value="external-dependency">External Dependency</option>
+                    <option value="database-issue">Database Issue</option>
+                    <option value="service-outage">Service Outage</option>
+                </select>
+            </div>
+
+            <div class="date-range-section">
+                <div class="date-range-title">📅 Date Range Filter (Monthly Analysis)</div>
+                <div class="date-controls">
+                    <button class="date-preset-btn" onclick="setDateRange('thisMonth')">This Month</button>
+                    <button class="date-preset-btn" onclick="setDateRange('lastMonth')">Last Month</button>
+                    <button class="date-preset-btn" onclick="setDateRange('last3Months')">Last 3 Months</button>
+                    <button class="date-preset-btn" onclick="setDateRange('thisYear')">This Year</button>
+                    <button class="clear-date-btn" onclick="clearDateRange()">Clear Dates</button>
+                </div>
+                <div class="date-controls" style="margin-top: 15px;">
+                    <label>From Date:</label>
+                    <input type="date" class="date-input" id="fromDate" onchange="searchResolutions()">
+                    <label>To Date:</label>
+                    <input type="date" class="date-input" id="toDate" onchange="searchResolutions()">
+                </div>
+                <div class="date-range-info" id="dateRangeInfo" style="display: none;"></div>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <div class="results-header">
+                <div class="results-count" id="resultsCount">Showing all resolutions</div>
+                <button class="add-resolution-btn" onclick="openAddModal()">➕ Add New Resolution</button>
+            </div>
+
+            <div id="resultsContainer">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+        </section>
+
+        <!-- Impacted Systems Tab -->
+        <section id="tab-impacted-systems" class="tab-content" style="display:none;">
+            <div class="search-section">
+                <div class="systems-controls">
+                    <input type="text" id="systemSearch" class="search-input" placeholder="Search systems, CO#, owner, status..." style="flex:1;">
+                    <button class="add-resolution-btn" onclick="openAddSystemModal()">➕ Add Impacted System</button>
+                </div>
+            </div>
+            <div class="results-section">
+                <div class="results-header">
+                    <div class="results-count" id="systemsCount">Showing all impacted systems</div>
+                </div>
+                <div class="table-responsive">
+                    <table class="systems-table" id="systemsTable">
+                        <thead>
+                            <tr>
+                                <th>System</th>
+                                <th>CO#</th>
+                                <th>Impact</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Owner</th>
+                                <th>Date</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="systemsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Add Resolution Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAddModal()">&times;</span>
+            <h2>Add New Resolution</h2>
+            <form id="addResolutionForm">
+                <div class="form-group">
+                    <label for="changeOrder">Change Order Number (CO#):</label>
+                    <input type="text" id="changeOrder" placeholder="e.g., CO-2024-1547" required>
+                </div>
+                <div class="form-group">
+                    <label for="issueTitle">Issue Title:</label>
+                    <input type="text" id="issueTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="issueDescription">Issue Description:</label>
+                    <textarea id="issueDescription" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="resolutionSteps">Resolution Steps:</label>
+                    <textarea id="resolutionSteps" placeholder="1. First step&#10;2. Second step&#10;3. Third step..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="issuePriority">Priority:</label>
+                    <select id="issuePriority" required>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="issueCategory">Category:</label>
+                    <select id="issueCategory" required>
+                        <option value="network">Network</option>
+                        <option value="software">Software</option>
+                        <option value="hardware">Hardware</option>
+                        <option value="security">Security</option>
+                        <option value="database">Database</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="issueRootCause">Root Cause:</label>
+                    <select id="issueRootCause" required>
+                        <option value="configuration-error">Configuration Error</option>
+                        <option value="hardware-failure">Hardware Failure</option>
+                        <option value="network-issue">Network Issue</option>
+                        <option value="user-error">User Error</option>
+                        <option value="software-bug">Software Bug</option>
+                        <option value="resource-exhaustion">Resource Exhaustion</option>
+                        <option value="security-permissions">Security/Permissions</option>
+                        <option value="external-dependency">External Dependency</option>
+                        <option value="database-issue">Database Issue</option>
+                        <option value="service-outage">Service Outage</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="keywords">Keywords (comma-separated):</label>
+                    <input type="text" id="keywords" placeholder="error, connection, timeout">
+                </div>
+                <button type="submit" class="save-btn">💾 Save Resolution</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Impacted System Modal -->
+    <div id="addSystemModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAddSystemModal()">&times;</span>
+            <h2>Add Impacted System</h2>
+            <form id="addSystemForm">
+                <div class="form-group">
+                    <label for="systemName">System Name:</label>
+                    <input type="text" id="systemName" placeholder="e.g., SQL Server - Prod" required>
+                </div>
+                <div class="form-group">
+                    <label for="changeOrderSystem">Change Order Number (CO#):</label>
+                    <input type="text" id="changeOrderSystem" placeholder="e.g., CO-2024-1489" required>
+                </div>
+                <div class="form-group">
+                    <label for="impactType">Impact Type:</label>
+                    <select id="impactType" required>
+                        <option value="Degraded">Degraded</option>
+                        <option value="Outage">Outage</option>
+                        <option value="Intermittent">Intermittent</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="severity">Severity:</label>
+                    <select id="severity" required>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="status">Status:</label>
+                    <select id="status" required>
+                        <option value="Open">Open</option>
+                        <option value="Monitoring">Monitoring</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="owner">Owner/Contact:</label>
+                    <input type="text" id="owner" placeholder="e.g., DBA Team">
+                </div>
+                <div class="form-group">
+                    <label for="dateImpacted">Date Impacted:</label>
+                    <input type="date" id="dateImpacted" required>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Notes:</label>
+                    <textarea id="notes" placeholder="Brief context or links"></textarea>
+                </div>
+                <button type="submit" class="save-btn">💾 Save Impacted System</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Chatbot -->
+    <button class="chatbot-toggle" id="chatbotToggle" onclick="toggleChatbot()">💬</button>
+    <div class="chatbot-widget" id="chatbotWidget">
+        <div class="chat-header">
+            L1 Assistant
+            <span class="close" style="float:none; font-size:20px;" onclick="toggleChatbot()">✖</span>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" class="chat-input" placeholder="Ask about an issue, CO#, or steps...">
+            <button class="chat-send" onclick="sendChat()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced sample data with varied dates for testing date filters
+        let resolutions = [
+            {
+                id: 1,
+                changeOrder: "CO-2024-1547",
+                title: "PROC LPRSNFMP Connection Timeout",
+                description: "Users experiencing timeout errors when connecting to LPRSNFMP process. Critical business impact affecting 50+ users during peak hours.",
+                steps: "1. Check network connectivity between client and server\n2. Verify LPRSNFMP service status (services.msc)\n3. Check Windows Firewall rules for LPRSNFMP ports\n4. Review LPRSNFMP configuration file for timeout settings\n5. Clear LPRSNFMP temporary files in %TEMP%\\LPRSNFMP\n6. Restart LPRSNFMP service as administrator\n7. Test connection using LPRSNFMP diagnostic tool\n8. Monitor for 30 minutes to ensure stability",
+                priority: "high",
+                category: "network",
+                rootCause: "network-issue",
+                keywords: ["LPRSNFMP", "timeout", "connection", "network", "service", "firewall"],
+                dateAdded: "2024-01-15",
+                author: "L1 Team"
+            },
+            {
+                id: 2,
+                changeOrder: "CO-2024-1523",
+                title: "Application Slow Performance - System Wide",
+                description: "Applications running significantly slower than normal across multiple servers. Users reporting 3-5 second delays for operations that typically complete instantly.",
+                steps: "1. Check system resources (CPU, Memory, Disk Usage) in Task Manager\n2. Identify resource-heavy processes and evaluate legitimacy\n3. Review Windows Event Logs for system errors\n4. Clear application caches and temporary files\n5. Restart affected applications and related services\n6. Check network connectivity and bandwidth usage\n7. Monitor system performance for 1 hour using Performance Monitor\n8. Run Windows built-in performance troubleshooter\n9. Check for pending Windows updates\n10. Escalate to L2 if hardware issues suspected",
+                priority: "medium",
+                category: "software",
+                rootCause: "resource-exhaustion",
+                keywords: ["slow", "performance", "delay", "resources", "system", "response time"],
+                dateAdded: "2024-02-14",
+                author: "L1 Team"
+            },
+            {
+                id: 3,
+                changeOrder: "CO-2024-1489",
+                title: "Database Connection Failed - SQL Server",
+                description: "Applications unable to connect to main SQL Server database. Error: 'A network-related or instance-specific error occurred while establishing a connection to SQL Server'. Multiple applications affected.",
+                steps: "1. Ping SQL Server host to verify network connectivity\n2. Check SQL Server service status on database server\n3. Verify SQL Server is listening on correct port (netstat -an | findstr 1433)\n4. Test connection using SQL Server Management Studio\n5. Check Windows Firewall settings on database server\n6. Verify connection string parameters in application config files\n7. Check SQL Server authentication mode (Windows/Mixed)\n8. Review SQL Server error logs for specific issues\n9. Test with different database user account\n10. Contact DBA if SQL Server instance issues identified",
+                priority: "high",
+                category: "database",
+                rootCause: "configuration-error",
+                keywords: ["database", "SQL Server", "connection", "failed", "network", "authentication"],
+                dateAdded: "2024-03-13",
+                author: "L1 Team"
+            },
+            {
+                id: 4,
+                changeOrder: "CO-2024-1456",
+                title: "User Cannot Access Shared Drive",
+                description: "Multiple users in Finance department reporting inability to access shared network drives. Error message: 'You do not have permission to access this folder (Error code: 0x80070043)'.",
+                steps: "1. Check user permissions on the shared drive (Security tab)\n2. Verify network path is correct (\\\\server\\share)\n3. Test access with different user account from same department\n4. Check Active Directory group membership for affected users\n5. Verify shared folder permissions on file server\n6. Test network connectivity to file server\n7. Check if share is hidden ($) and user has appropriate access\n8. Clear cached network credentials (net use /delete)\n9. Try mapping drive using different authentication\n10. Escalate to L2 if file server or domain issues suspected",
+                priority: "medium",
+                category: "security",
+                rootCause: "security-permissions",
+                keywords: ["shared drive", "access", "permissions", "network", "folder", "authentication"],
+                dateAdded: "2024-04-12",
+                author: "L1 Team"
+            },
+            {
+                id: 5,
+                changeOrder: "CO-2024-1398",
+                title: "Email Server Not Responding - Exchange Outage",
+                description: "Users cannot send or receive emails through Outlook clients. Exchange server appears unresponsive. Outlook shows 'Disconnected' status and webmail (OWA) is also inaccessible. Organization-wide impact.",
+                steps: "1. Check Exchange server status and core services (MSExchangeIS, MSExchangeSA)\n2. Verify network connectivity to Exchange server from client machines\n3. Check Exchange server disk space and memory usage\n4. Review Exchange event logs for critical errors\n5. Test webmail access (OWA) to isolate client vs server issues\n6. Restart Exchange services in proper order if needed\n7. Check Exchange database mounting status\n8. Verify DNS resolution for Exchange server\n9. Test email flow using Exchange diagnostic tools\n10. Escalate to Exchange administrator for database issues",
+                priority: "high",
+                category: "network",
+                rootCause: "service-outage",
+                keywords: ["email", "Exchange", "server", "outage", "Outlook", "webmail", "services"],
+                dateAdded: "2024-05-11",
+                author: "L1 Team"
+            },
+            {
+                id: 6,
+                changeOrder: "CO-2024-1334",
+                title: "PROC LPRSNFMP Service Failed to Start",
+                description: "LPRSNFMP service fails to start on system boot. Event ID 7000 in System Event Log with message 'The LPRSNFMP service failed to start due to logon failure'. Service shows 'Stopped' status.",
+                steps: "1. Open Services console (services.msc) as administrator\n2. Check LPRSNFMP service dependencies are running\n3. Review Windows Event Logs for specific error details\n4. Verify LPRSNFMP executable file exists and has correct permissions\n5. Check LPRSNFMP configuration file for corruption\n6. Run service account validation (net user [account] /domain)\n7. Attempt manual service start with verbose logging\n8. Reset service account password if needed\n9. Check registry entries for LPRSNFMP service\n10. Escalate to L2 if registry corruption suspected",
+                priority: "high",
+                category: "software",
+                rootCause: "configuration-error",
+                keywords: ["LPRSNFMP", "service", "failed", "start", "event log", "dependencies", "logon"],
+                dateAdded: "2024-06-10",
+                author: "L1 Team"
+            },
+            {
+                id: 7,
+                changeOrder: "CO-2024-1287",
+                title: "Network Printer Not Responding",
+                description: "Department laser printer not responding to print jobs from multiple computers. Print jobs appear in queue but remain 'Pending'. Printer LCD shows 'Ready' but doesn't process jobs.",
+                steps: "1. Check printer physical status (paper, toner, error lights)\n2. Ping printer IP address to verify network connectivity\n3. Check print spooler service on affected computers\n4. Clear print queue and restart print spooler service\n5. Test printing from different computer\n6. Verify printer driver is up to date\n7. Access printer web interface for error messages\n8. Power cycle the network printer (30 seconds off)\n9. Test with different network cable if needed\n10. Escalate to network team if VLAN issues suspected",
+                priority: "low",
+                category: "hardware",
+                rootCause: "network-issue",
+                keywords: ["printer", "network", "print queue", "spooler", "connectivity", "driver"],
+                dateAdded: "2024-07-09",
+                author: "L1 Team"
+            },
+            {
+                id: 8,
+                changeOrder: "CO-2024-1245",
+                title: "VPN Connection Issues - Remote Access",
+                description: "Remote users unable to establish VPN connection to corporate network. Error: 'The remote connection was not made because the attempted VPN tunnels failed'. Multiple users affected.",
+                steps: "1. Check internet connectivity on user's machine\n2. Verify VPN server address and user credentials\n3. Test VPN connection from different location/network\n4. Check Windows Firewall and antivirus VPN blocking\n5. Verify VPN client software is current version\n6. Clear saved VPN credentials and re-enter\n7. Try different VPN protocol (PPTP, L2TP, SSTP)\n8. Check corporate firewall VPN port availability\n9. Test with different user account to isolate issues\n10. Escalate to network security team if server issues",
+                priority: "medium",
+                category: "network",
+                rootCause: "configuration-error",
+                keywords: ["VPN", "connection", "tunnel", "remote", "firewall", "credentials"],
+                dateAdded: "2024-08-08",
+                author: "L1 Team"
+            },
+            {
+                id: 9,
+                changeOrder: "CO-2024-1156",
+                title: "Windows Blue Screen Error - Hardware Issue",
+                description: "Multiple workstations experiencing BSOD with MEMORY_MANAGEMENT error code. Systems restart automatically but users lose unsaved work.",
+                steps: "1. Note exact BSOD error code and parameters\n2. Check Windows Event Viewer for critical system errors\n3. Run Windows Memory Diagnostic tool\n4. Check for recently installed hardware or drivers\n5. Boot in Safe Mode to isolate driver issues\n6. Run System File Checker (sfc /scannow)\n7. Check hard drive health using CHKDSK\n8. Update or rollback device drivers\n9. Test system memory with MemTest86\n10. Escalate to L2 if hardware replacement needed",
+                priority: "high",
+                category: "hardware",
+                rootCause: "hardware-failure",
+                keywords: ["BSOD", "blue screen", "memory", "hardware", "crash", "workstation"],
+                dateAdded: "2024-09-15",
+                author: "L1 Team"
+            },
+            {
+                id: 10,
+                changeOrder: "CO-2024-1089",
+                title: "Office 365 Sync Issues",
+                description: "Users reporting OneDrive sync failures and Outlook not syncing emails properly. Multiple departments affected with productivity impact.",
+                steps: "1. Check Office 365 service status dashboard\n2. Verify internet connectivity and DNS resolution\n3. Clear Office credentials in Credential Manager\n4. Reset OneDrive sync using OneDrive settings\n5. Repair Office installation via Control Panel\n6. Clear Outlook profile and recreate if needed\n7. Check for Office updates and install\n8. Test with different user account\n9. Verify Office 365 licenses are active\n10. Contact Microsoft support if service-wide issue",
+                priority: "medium",
+                category: "software",
+                rootCause: "external-dependency",
+                keywords: ["Office 365", "OneDrive", "Outlook", "sync", "cloud", "productivity"],
+                dateAdded: "2024-10-20",
+                author: "L1 Team"
+            },
+            {
+                id: 11,
+                changeOrder: "CO-2024-1023",
+                title: "WiFi Connection Dropping Frequently",
+                description: "Users experiencing frequent WiFi disconnections in conference rooms and open areas. Network performance degraded significantly.",
+                steps: "1. Check WiFi signal strength in affected areas\n2. Identify interference sources (microwaves, other devices)\n3. Restart wireless access points in problem areas\n4. Update WiFi drivers on affected devices\n5. Check access point configuration and settings\n6. Test with different WiFi channels\n7. Verify DHCP pool availability\n8. Check for firmware updates on access points\n9. Monitor network traffic for congestion\n10. Escalate to network team for infrastructure review",
+                priority: "medium",
+                category: "network",
+                rootCause: "hardware-failure",
+                keywords: ["WiFi", "wireless", "connection", "dropping", "access point", "signal"],
+                dateAdded: "2024-11-18",
+                author: "L1 Team"
+            },
+            {
+                id: 12,
+                changeOrder: "CO-2024-0987",
+                title: "PROC LPRSNFMP Authentication Error",
+                description: "LPRSNFMP users unable to authenticate with error 'Invalid username or password' despite correct credentials. Service account may be locked.",
+                steps: "1. Verify LPRSNFMP service account status in Active Directory\n2. Check if service account password has expired\n3. Unlock service account if locked due to failed attempts\n4. Reset service account password if needed\n5. Update LPRSNFMP service with new password\n6. Test authentication with different user accounts\n7. Check LPRSNFMP authentication logs\n8. Verify domain controller connectivity\n9. Check Group Policy restrictions\n10. Restart LPRSNFMP service after changes",
+                priority: "high",
+                category: "security",
+                rootCause: "user-error",
+                keywords: ["LPRSNFMP", "authentication", "service account", "password", "Active Directory"],
+                dateAdded: "2024-12-05",
+                author: "L1 Team"
+            }
+        ];
+
+        let currentDatePreset = '';
+        // Impacted systems data
+        let impactedSystems = [
+            {
+                id: 101,
+                systemName: 'SQL Server - Prod',
+                changeOrder: 'CO-2024-1489',
+                impactType: 'Degraded',
+                severity: 'High',
+                status: 'Monitoring',
+                owner: 'DBA Team',
+                date: '2024-03-13',
+                notes: 'Connection failures observed; tied to database configuration changes.'
+            },
+            {
+                id: 102,
+                systemName: 'Exchange Mail - Cluster A',
+                changeOrder: 'CO-2024-1398',
+                impactType: 'Outage',
+                severity: 'Critical',
+                status: 'Resolved',
+                owner: 'Messaging Team',
+                date: '2024-05-11',
+                notes: 'Service outage aligned with Exchange service restart sequence.'
+            }
+        ];
+
+        // Initialize the application
+        window.onload = function() {
+            loadData();
+            // Load impacted systems before first render
+            loadImpactedSystems();
+            displayResolutions(resolutions);
+            updateStats();
+            // Impacted systems init (table)
+            renderImpactedSystems();
+            // Tabs init
+            initTabs();
+            // Chatbot init
+            initChatbot();
+        };
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('resolutionSummariesWithCO');
+            if (saved) {
+                resolutions = JSON.parse(saved);
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('resolutionSummariesWithCO', JSON.stringify(resolutions));
+        }
+
+        // Date range preset functions
+        function setDateRange(preset) {
+            const today = new Date();
+            const fromDateInput = document.getElementById('fromDate');
+            const toDateInput = document.getElementById('toDate');
+            const dateRangeInfo = document.getElementById('dateRangeInfo');
+            
+            // Clear active states
+            document.querySelectorAll('.date-preset-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            currentDatePreset = preset;
+            let fromDate, toDate, infoText;
+            
+            switch(preset) {
+                case 'thisMonth':
+                    fromDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                    toDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                    infoText = `📅 Showing resolutions from ${fromDate.toLocaleDateString()} to ${toDate.toLocaleDateString()} (This Month)`;
+                    break;
+                case 'lastMonth':
+                    fromDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                    toDate = new Date(today.getFullYear(), today.getMonth(), 0);
+                    infoText = `📅 Showing resolutions from ${fromDate.toLocaleDateString()} to ${toDate.toLocaleDateString()} (Last Month)`;
+                    break;
+                case 'last3Months':
+                    fromDate = new Date(today.getFullYear(), today.getMonth() - 3, 1);
+                    toDate = today;
+                    infoText = `📅 Showing resolutions from ${fromDate.toLocaleDateString()} to ${toDate.toLocaleDateString()} (Last 3 Months)`;
+                    break;
+                case 'thisYear':
+                    fromDate = new Date(today.getFullYear(), 0, 1);
+                    toDate = today;
+                    infoText = `📅 Showing resolutions from ${fromDate.toLocaleDateString()} to ${toDate.toLocaleDateString()} (This Year)`;
+                    break;
+            }
+            
+            fromDateInput.value = fromDate.toISOString().split('T')[0];
+            toDateInput.value = toDate.toISOString().split('T')[0];
+            
+            dateRangeInfo.innerHTML = infoText;
+            dateRangeInfo.style.display = 'block';
+            
+            searchResolutions();
+        }
+
+        function clearDateRange() {
+            document.getElementById('fromDate').value = '';
+            document.getElementById('toDate').value = '';
+            document.getElementById('dateRangeInfo').style.display = 'none';
+            document.querySelectorAll('.date-preset-btn').forEach(btn => btn.classList.remove('active'));
+            currentDatePreset = '';
+            searchResolutions();
+        }
+
+        // Display resolutions
+        function displayResolutions(data) {
+            const container = document.getElementById('resultsContainer');
+            
+            if (data.length === 0) {
+                container.innerHTML = '<div class="no-results">No resolutions found. Try adjusting your search criteria or date range.</div>';
+                return;
+            }
+
+            container.innerHTML = data.map(resolution => {
+                const linked = getImpactedSystemsForCO(resolution.changeOrder);
+                const systemsHtml = linked.length
+                    ? linked.map(s => {
+                        const sevClass = (s.severity || '').toLowerCase();
+                        const statusClass = 'status-' + (s.status || '').toLowerCase();
+                        return `<span class="badge sev-${sevClass}" title="${(s.status||'')}">${s.systemName}</span>`;
+                      }).join(' ')
+                    : 'None';
+                return `
+                <div class="resolution-card">
+                    <div class="resolution-header">
+                        <div>
+                            <div class="resolution-title">${resolution.title}</div>
+                            <div class="resolution-meta">
+                                <span class="co-number">📋 ${resolution.changeOrder}</span>
+                                <span>📅 ${resolution.dateAdded}</span>
+                                <span>👤 ${resolution.author}</span>
+                                <span>📁 ${resolution.category.charAt(0).toUpperCase() + resolution.category.slice(1)}</span>
+                                <span>🔍 ${resolution.rootCause.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</span>
+                            </div>
+                        </div>
+                        <span class="priority-badge priority-${resolution.priority}">
+                            ${resolution.priority.toUpperCase()}
+                        </span>
+                    </div>
+                    <div class="resolution-description">
+                        ${resolution.description}
+                    </div>
+                    <div class="resolution-steps">
+                        <h4>🔧 Resolution Steps:</h4>
+                        <ol>
+                            ${resolution.steps.split('\n').map(step => 
+                                step.trim() ? `<li>${step.replace(/^\d+\.\s*/, '')}</li>` : ''
+                            ).join('')}
+                        </ol>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                        <strong>Keywords:</strong> ${resolution.keywords.join(', ')}
+                    </div>
+                    <div style="margin-top: 6px; font-size: 0.9em; color: #666;">
+                        <strong>Impacted Systems:</strong> ${systemsHtml}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Enhanced search functionality with date range filtering
+        function searchResolutions() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const priorityFilter = document.getElementById('priorityFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const rootCauseFilter = document.getElementById('rootCauseFilter').value;
+            const fromDate = document.getElementById('fromDate').value;
+            const toDate = document.getElementById('toDate').value;
+
+            let filtered = resolutions.filter(resolution => {
+                // Convert root cause from hyphenated to human readable for search
+                const rootCauseReadable = resolution.rootCause.replace(/-/g, ' ').toLowerCase();
+                
+                const matchesSearch = !searchTerm || 
+                    resolution.title.toLowerCase().includes(searchTerm) ||
+                    resolution.description.toLowerCase().includes(searchTerm) ||
+                    resolution.steps.toLowerCase().includes(searchTerm) ||
+                    resolution.changeOrder.toLowerCase().includes(searchTerm) ||
+                    resolution.keywords.some(keyword => keyword.toLowerCase().includes(searchTerm)) ||
+                    resolution.rootCause.toLowerCase().includes(searchTerm) ||
+                    rootCauseReadable.includes(searchTerm);
+
+                const matchesPriority = !priorityFilter || resolution.priority === priorityFilter;
+                const matchesCategory = !categoryFilter || resolution.category === categoryFilter;
+                const matchesRootCause = !rootCauseFilter || resolution.rootCause === rootCauseFilter;
+                
+                // Date range filtering
+                let matchesDateRange = true;
+                if (fromDate || toDate) {
+                    const resolutionDate = new Date(resolution.dateAdded + 'T00:00:00');
+                    if (fromDate && toDate) {
+                        const from = new Date(fromDate + 'T00:00:00');
+                        const to = new Date(toDate + 'T23:59:59');
+                        matchesDateRange = resolutionDate >= from && resolutionDate <= to;
+                    } else if (fromDate) {
+                        const from = new Date(fromDate + 'T00:00:00');
+                        matchesDateRange = resolutionDate >= from;
+                    } else if (toDate) {
+                        const to = new Date(toDate + 'T23:59:59');
+                        matchesDateRange = resolutionDate <= to;
+                    }
+                }
+
+                return matchesSearch && matchesPriority && matchesCategory && matchesRootCause && matchesDateRange;
+            });
+
+            displayResolutions(filtered);
+            document.getElementById('resultsCount').textContent = 
+                `Showing ${filtered.length} of ${resolutions.length} resolutions`;
+            document.getElementById('filtered-count').textContent = filtered.length;
+        }
+
+        // Update statistics
+        function updateStats() {
+            const total = resolutions.length;
+            const highPriority = resolutions.filter(r => r.priority === 'high').length;
+            
+            // Calculate recent additions (last 7 days)
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+            const recent = resolutions.filter(r => new Date(r.dateAdded) >= oneWeekAgo).length;
+
+            document.getElementById('total-resolutions').textContent = total;
+            document.getElementById('high-priority').textContent = highPriority;
+            document.getElementById('recent-added').textContent = recent;
+            document.getElementById('filtered-count').textContent = total;
+        }
+
+        // Modal functions
+        function openAddModal() {
+            document.getElementById('addModal').style.display = 'block';
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').style.display = 'none';
+            document.getElementById('addResolutionForm').reset();
+        }
+
+        // Add new resolution with CO#
+        document.getElementById('addResolutionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const newResolution = {
+                id: Date.now(),
+                changeOrder: document.getElementById('changeOrder').value,
+                title: document.getElementById('issueTitle').value,
+                description: document.getElementById('issueDescription').value,
+                steps: document.getElementById('resolutionSteps').value,
+                priority: document.getElementById('issuePriority').value,
+                category: document.getElementById('issueCategory').value,
+                rootCause: document.getElementById('issueRootCause').value,
+                keywords: document.getElementById('keywords').value.split(',').map(k => k.trim()).filter(k => k),
+                dateAdded: new Date().toISOString().split('T')[0],
+                author: "L1 Team"
+            };
+
+            resolutions.unshift(newResolution);
+            saveData();
+            displayResolutions(resolutions);
+            updateStats();
+            closeAddModal();
+            alert('✅ Resolution added successfully with CO# ' + newResolution.changeOrder + '!');
+            
+            // Refresh current search/filter
+            searchResolutions();
+        });
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('addModal');
+            const sysModal = document.getElementById('addSystemModal');
+            if (event.target === modal) {
+                closeAddModal();
+            }
+            if (event.target === sysModal) {
+                closeAddSystemModal();
+            }
+        };
+
+        // Enter key search
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchResolutions();
+            }
+        });
+
+        // ===== Tabs =====
+        function initTabs() {
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    buttons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const tab = btn.getAttribute('data-tab');
+                    document.querySelectorAll('.tab-content').forEach(sec => sec.style.display = 'none');
+                    if (tab === 'resolutions') {
+                        document.getElementById('tab-resolutions').style.display = 'block';
+                    } else if (tab === 'impacted-systems') {
+                        document.getElementById('tab-impacted-systems').style.display = 'block';
+                    }
+                });
+            });
+        }
+
+        // ===== Impacted Systems =====
+        function loadImpactedSystems() {
+            const saved = localStorage.getItem('impactedSystemsData');
+            if (saved) {
+                try { impactedSystems = JSON.parse(saved); } catch { /* ignore */ }
+            }
+            // default date for add form
+            const dateInput = document.getElementById('dateImpacted');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
+            }
+        }
+        function saveImpactedSystems() {
+            localStorage.setItem('impactedSystemsData', JSON.stringify(impactedSystems));
+        }
+        function renderImpactedSystems(filterTerm = '') {
+            const tbody = document.getElementById('systemsTableBody');
+            const term = (filterTerm || '').toLowerCase();
+            const data = impactedSystems.filter(s => {
+                if (!term) return true;
+                return (
+                    s.systemName.toLowerCase().includes(term) ||
+                    s.changeOrder.toLowerCase().includes(term) ||
+                    (s.owner || '').toLowerCase().includes(term) ||
+                    (s.status || '').toLowerCase().includes(term) ||
+                    (s.impactType || '').toLowerCase().includes(term) ||
+                    (s.severity || '').toLowerCase().includes(term) ||
+                    (s.notes || '').toLowerCase().includes(term)
+                );
+            });
+            document.getElementById('systemsCount').textContent = `Showing ${data.length} of ${impactedSystems.length} impacted systems`;
+            tbody.innerHTML = data.map(s => {
+                const sevClass = (s.severity || '').toLowerCase();
+                const statusClass = 'status-' + (s.status || '').toLowerCase();
+                return `
+                    <tr>
+                        <td>${escapeHtml(s.systemName)}</td>
+                        <td><span class="co-number">${escapeHtml(s.changeOrder)}</span></td>
+                        <td>${escapeHtml(s.impactType || '')}</td>
+                        <td><span class="badge sev-${sevClass}">${escapeHtml(s.severity || '')}</span></td>
+                        <td><span class="badge ${statusClass}">${escapeHtml(s.status || '')}</span></td>
+                        <td>${escapeHtml(s.owner || '')}</td>
+                        <td>${escapeHtml(s.date || '')}</td>
+                        <td>${escapeHtml(s.notes || '')}</td>
+                        <td>
+                            <button class="search-btn" style="padding:6px 10px; font-size:12px;" onclick="linkResolution('${s.changeOrder}')">View CO</button>
+                            <button class="add-resolution-btn" style="padding:6px 10px; font-size:12px; background:#dc3545;" onclick="deleteImpactedSystem(${s.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        function linkResolution(co) {
+            const idx = resolutions.findIndex(r => r.changeOrder.toLowerCase() === (co||'').toLowerCase());
+            if (idx >= 0) {
+                // Jump to resolutions tab and highlight
+                document.querySelector('.tab-button[data-tab="resolutions"]').click();
+                const termInput = document.getElementById('searchInput');
+                termInput.value = co;
+                searchResolutions();
+                // brief toast
+                setTimeout(() => alert('🔎 Filter applied for ' + co), 50);
+            } else {
+                alert('CO not found in resolutions: ' + co);
+            }
+        }
+        function openAddSystemModal() {
+            const el = document.getElementById('addSystemModal');
+            if (el) el.style.display = 'block';
+        }
+        function closeAddSystemModal() {
+            const el = document.getElementById('addSystemModal');
+            if (el) el.style.display = 'none';
+            const form = document.getElementById('addSystemForm');
+            if (form) form.reset();
+            const dateInput = document.getElementById('dateImpacted');
+            if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+        }
+        document.getElementById('addSystemForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const entry = {
+                id: Date.now(),
+                systemName: document.getElementById('systemName').value,
+                changeOrder: document.getElementById('changeOrderSystem').value,
+                impactType: document.getElementById('impactType').value,
+                severity: document.getElementById('severity').value,
+                status: document.getElementById('status').value,
+                owner: document.getElementById('owner').value,
+                date: document.getElementById('dateImpacted').value || new Date().toISOString().split('T')[0],
+                notes: document.getElementById('notes').value
+            };
+            impactedSystems.unshift(entry);
+            saveImpactedSystems();
+            renderImpactedSystems(document.getElementById('systemSearch').value);
+            // refresh resolutions list so impacted systems appear under cards
+            searchResolutions();
+            closeAddSystemModal();
+            alert('✅ Impacted system added: ' + entry.systemName);
+        });
+        function deleteImpactedSystem(id) {
+            if (!confirm('Delete this impacted system entry?')) return;
+            impactedSystems = impactedSystems.filter(s => s.id !== id);
+            saveImpactedSystems();
+            renderImpactedSystems(document.getElementById('systemSearch').value);
+            // refresh resolutions list so impacted systems update under cards
+            searchResolutions();
+        }
+        const systemSearchEl = document.getElementById('systemSearch');
+        if (systemSearchEl) {
+            systemSearchEl.addEventListener('input', (e) => renderImpactedSystems(e.target.value));
+        }
+
+        // ===== Chatbot =====
+        function initChatbot() {
+            appendChat('bot', 'Hi! I can help you quickly:\n- Ask about a CO# (e.g., CO-2024-1489)\n- Ask by issue keywords (e.g., "VPN failure steps")\n- Try quick actions: "set this month", "filter priority high", "add resolution"');
+            const input = document.getElementById('chatInput');
+            if (input) {
+                input.addEventListener('keypress', function(e){ if(e.key==='Enter'){ sendChat(); }});
+            }
+        }
+        function toggleChatbot() {
+            const panel = document.getElementById('chatbotWidget');
+            if (!panel) return;
+            const showing = panel.style.display === 'block';
+            panel.style.display = showing ? 'none' : 'block';
+            if (!showing) {
+                setTimeout(() => { const i = document.getElementById('chatInput'); if (i) i.focus(); }, 0);
+            }
+        }
+        function appendChat(sender, text) {
+            const box = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = 'msg ' + (sender === 'user' ? 'user' : 'bot');
+            div.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+        function sendChat() {
+            const input = document.getElementById('chatInput');
+            const msg = (input.value || '').trim();
+            if (!msg) return;
+            appendChat('user', msg);
+            input.value = '';
+            setTimeout(() => {
+                const reply = getBotResponse(msg);
+                appendChat('bot', reply);
+            }, 100);
+        }
+        function getBotResponse(message) {
+            const q = message.trim();
+            const ql = q.toLowerCase();
+            // Quick actions
+            if (ql.includes('add resolution')) { openAddModal(); return 'Opening the Add Resolution form.'; }
+            if (ql.includes('this month')) { setDateRange('thisMonth'); return 'Applied date filter: This Month.'; }
+            if (ql.includes('last month')) { setDateRange('lastMonth'); return 'Applied date filter: Last Month.'; }
+            if (ql.includes('last 3 months')) { setDateRange('last3Months'); return 'Applied date filter: Last 3 Months.'; }
+            if (ql.includes('this year')) { setDateRange('thisYear'); return 'Applied date filter: This Year.'; }
+            const prioMatch = ql.match(/priority\s+(high|medium|low)/);
+            if (prioMatch) {
+                document.getElementById('priorityFilter').value = prioMatch[1];
+                searchResolutions();
+                return `Priority filter applied: ${prioMatch[1]}.`;
+            }
+            // CO# direct lookup
+            const coMatch = q.match(/CO-\d{4}-\d{3,4}/i);
+            if (coMatch) {
+                const co = coMatch[0].toUpperCase();
+                const r = resolutions.find(x => x.changeOrder.toUpperCase() === co);
+                if (r) {
+                    const topSteps = r.steps.split('\n').filter(Boolean).slice(0,3).map(s=>s.replace(/^\d+\.\s*/, '')).join('\n- ');
+                    return `${r.title} (${r.changeOrder}) [${r.priority.toUpperCase()}]\nRoot cause: ${r.rootCause.replace(/-/g,' ')}\nTry steps:\n- ${topSteps}`;
+                }
+                return `I couldn't find ${co} in the current data.`;
+            }
+            // Keyword search
+            const tokens = ql.split(/[^a-z0-9+#]+/).filter(t => t && t.length > 1);
+            if (!tokens.length) {
+                return 'Please provide a few keywords or a CO#.';
+            }
+            const scored = resolutions.map(r => {
+                const fields = {
+                    title: (r.title||'').toLowerCase(),
+                    desc: (r.description||'').toLowerCase(),
+                    steps: (r.steps||'').toLowerCase(),
+                    co: (r.changeOrder||'').toLowerCase(),
+                    rc: (r.rootCause||'').toLowerCase(),
+                    kw: (r.keywords||[]).join(' ').toLowerCase()
+                };
+                let score = 0;
+                tokens.forEach(t => {
+                    if (fields.co.includes(t)) score += 6;
+                    if (fields.title.includes(t)) score += 5;
+                    if (fields.kw.includes(t)) score += 4;
+                    if (fields.rc.includes(t)) score += 3;
+                    if (fields.steps.includes(t)) score += 2;
+                    if (fields.desc.includes(t)) score += 1;
+                });
+                return { r, score };
+            }).filter(x => x.score > 0).sort((a,b)=> b.score - a.score).slice(0,3);
+            if (!scored.length) {
+                return 'No direct match. Try different keywords or a CO# (e.g., CO-2024-1489).';
+            }
+            const lines = scored.map(x => {
+                const r = x.r;
+                const steps = (r.steps||'').split('\n').filter(Boolean).slice(0,2).map(s=>s.replace(/^\d+\.\s*/, '')).join('\n  • ');
+                return `• ${r.title} (${r.changeOrder}) [${r.priority}]\n  Root: ${r.rootCause.replace(/-/g,' ')}\n  Steps:\n  • ${steps}`;
+            });
+            return lines.join('\n\n');
+        }
+        function escapeHtml(s){ return (s||'').replace(/[&<>"]+/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+        function getImpactedSystemsForCO(co){
+            const target = (co||'').toLowerCase();
+            return impactedSystems.filter(s => (s.changeOrder||'').toLowerCase() === target);
+        }
+    </script>
+</body>
+</html> 
